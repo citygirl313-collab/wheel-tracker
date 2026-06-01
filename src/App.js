@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 const formatCurrency = (n) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(n);
@@ -25,11 +25,20 @@ const defaultForm = {
 };
 
 export default function WheelTracker() {
-  const [trades, setTrades] = useState([
-    { id: 1, ticker: "ASTS", legType: "CSP", strike: 18, expiry: "2026-06-20", premium: 0.85, contracts: 2, openDate: "2026-05-15", closeDate: "", closePremium: "", status: "Open", notes: "Strong IV rank" },
-    { id: 2, ticker: "RKLB", legType: "CSP", strike: 22, expiry: "2026-05-30", premium: 1.1, contracts: 1, openDate: "2026-05-10", closeDate: "2026-05-22", closePremium: 0.2, status: "Closed", notes: "Closed at 80% profit" },
-    { id: 3, ticker: "IREN", legType: "CC",  strike: 14, expiry: "2026-06-06", premium: 0.45, contracts: 3, openDate: "2026-05-20", closeDate: "", closePremium: "", status: "Open", notes: "" },
-  ]);
+  const [trades, setTradesRaw] = useState(() => {
+    try {
+      const saved = localStorage.getItem("wheel-trades");
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  const setTrades = (updater) => {
+    setTradesRaw((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      localStorage.setItem("wheel-trades", JSON.stringify(next));
+      return next;
+    });
+  };
   const [form, setForm] = useState(defaultForm);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
